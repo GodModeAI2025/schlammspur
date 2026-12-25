@@ -1,0 +1,5 @@
+* text=auto eol=lf
+# Eingebettete Shader und archivierte Distributionsdateien bytegenau erhalten.
+index.html -text whitespace=-trailing-space linguist-generated=true
+vendor/** -text whitespace=-trailing-space linguist-vendored=true
+*.jpg binary

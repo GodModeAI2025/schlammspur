@@ -1,0 +1,17 @@
+{
+  "private": true,
+  "name": "schlammspur",
+  "version": "1.0.0",
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1",
+    "axe-core": "4.14.1"
+  },
+  "scripts": {
+    "build": "node baue.cjs",
+    "check": "node baue.cjs --check",
+    "test": "npm run check && node test.cjs",
+    "test:online": "npm run check && node online-test.cjs",
+    "test:browser": "npm run check && node browser-test.cjs"
+  }
+}
