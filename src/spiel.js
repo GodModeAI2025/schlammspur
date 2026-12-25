@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {PI,TAU,sin,cos,min,max,sqrt,pow,abs,floor,round,hypot,clamp,smooth,mix,damp,vec,scene,camera,random,state,wrap,held,axes,tap,run,stats,setText,load,store,sound,ambience,impact,moment,finish,flash,view,mmss,$} from './engine.js';
+import {PI,TAU,sin,cos,min,max,sqrt,pow,abs,floor,round,hypot,clamp,smooth,mix,damp,vec,scene,camera,random,state,reduced,wrap,held,axes,tap,run,guide,stats,setText,load,store,sound,ambience,impact,moment,finish,flash,view,mmss,$} from './engine.js';
 import {group,mesh,mat,unlit,box,rod,disc,torus,orb,loft,bake,grid,shade,paint,instances,glow,clouds,motes,world,label,sprite} from './art.js';
 import {cockpit} from './cab.js';
 import {rain} from './weather.js';
@@ -39,8 +39,8 @@ function splashSheet(){
 }
 function setup(){
   stats(['time','Zeit'],['meters','Strecke'],['next','Nächstes Tor']);
-  skies=world({top:'#637787',horizon:'#e3ebeb',ambient:'#ebecee',light:'#e4f6fc',ground:'#726755',sun:[-42,66,21],
-    density:.033,fog:'#bac7c7',shadow:33,map:1536,power:1.26,hemi:2.33,glow:.26,far:320,reflect:.63,exposure:1.04});
+  skies=world({top:'#445e74',horizon:'#e6efec',ambient:'#e6f4ff',light:'#fff3df',ground:'#807964',sun:[-36,53,-28],
+    density:.025,fog:'#acbfbd',shadow:29,map:1536,power:1.66,hemi:2.42,glow:.42,far:320,reflect:.72,exposure:1.06});
   arrange=forest();shower=rain(1088,{extent:19,wind:2.31,opacity:.283,fall:16,length:.57,color:0xdbecff});
   bike=cockpit(true);
   const fair=group(bike.rig),orange=mat(0xff5308,{roughness:.22}),dark=mat(0x28272a);
@@ -146,16 +146,23 @@ function spray(t){
 function draw(dt,t){
   arrange(d,t);
   const intro=state.phase==='intro',small=camera.aspect<1;
-  const wobble=(.0085+.0111*abs(sin(d*.51))+.056*jerk)*v/top;
+  const wobble=reduced?0:(.0085+.0111*abs(sin(d*.51))+.056*jerk)*v/top;
   const here=line(d),above=height(d);
   const eye=vec(here+x-.14*lean,above+1.544+.115*high-.132*brake+sin(d*2.1)*wobble,.07);
-  const focus=vec(line(d+10)+x*.6+.63*turn,height(d+10)+.47+2.01*high-.83*brake,-10);
+  const ahead=10+v*.148;
+  const focus=vec(line(d+ahead)+x*.63+.67*turn,height(d+ahead)+1.54-.105*ahead+2.01*high-.83*brake,-ahead);
   if(intro){eye.x+=.62;eye.y-=.14;focus.x-=small?0:3.26}
-  view(eye,focus,(intro?68:66+v*.335)+(small?8:0),dt,13,lean*.144+.019*dx+cos(34*t)*wobble*.31);
+  view(eye,focus,(intro?68:66+v*.335)+(small?8:0),dt,14,lean*.116+.014*dx+cos(34*t)*wobble*.31);
   skies.follow(here,above,-13);shower(t);spray(t);
   bike.move({turn,tilt:high*.3-brake*.161+jerk*.05,dy:.145*high-.058*brake-.016+jerk*.023,
     t,vibe:wobble*.61,z:intro?-.062:-.053,fov:camera.fov});
   bike.show(v,gear);
+  const pool=water(floor(d/150)),toWater=pool.d-2.85-d,toGate=150-wrap(d,150);
+  const bend=slope(d+v*.85)-slope(d);
+  if(toGate<max(15,v*1.1)&&abs(x)>1.65)guide('Tormitte · '+Math.ceil(toGate)+' m',-Math.sign(x)*1.57,abs(x)>=2.33);
+  else if(toWater>max(1,v*.08)&&toWater<max(14,v*1.72)&&abs(x-pool.x)<2.18)guide('Pfütze · '+Math.ceil(toWater)+' m',0);
+  else if(abs(bend)>.115)guide(bend>0?'Rechtskurve':'Linkskurve',Math.sign(bend)*.96);
+  else guide('');
   setText('#time',mmss(max(0,clock)));setText('#meters',floor(d)+' m');setText('#next',Math.ceil(150-wrap(d,150))+' m');
   $('#time').style.color=clock<8?'#ffcfa9':'';
 }
@@ -168,7 +175,8 @@ function overlay(c,w,h){
     if(age<0||big&&(age>2.91||deep<.29))continue;
     const x=(a+.0046*sin(3.5*age+r*17))*w,y=(b+age*age*(big?.107+.253*r:.085))*h;
     const radius=(.84+3.23*k*k)*(big?1.96:.803)*clamp(h/711,.76,1.63);
-    c.globalAlpha=big?smooth(2.91,1.71,age)*.84:.56*sin(PI*age);
+    const center=smooth(.04,.25,hypot(x/w-.5,y/h-.46));
+    c.globalAlpha=(big?smooth(2.91,1.71,age)*.84:.56*sin(PI*age))*(.36+.64*center);
     c.beginPath();c.moveTo(x,y);c.lineTo(x+.001*w*cos(r*4),y-radius*(2+age*3.42));c.lineWidth=radius*.49;
     c.strokeStyle='#e2eeee51';c.stroke();
     c.beginPath();c.ellipse(x,y,radius,1.33*radius,.095,0,TAU);
@@ -191,6 +199,6 @@ run({duo,id:'schlammspur',title:'Schlamm\nspur',over:'Enduro    /    Dauerregen'
   text:'40 Sekunden auf dem Waldweg. Jedes Holztor bringt zehn dazu.',
   aside:'Alle 150 Meter kommt ein Tor. Auf der Geraden kannst du das Vorderrad hochziehen.',
   keys:'W   Gas    S   Bremse    A / D   Lehnen    ␣   Vorderrad',
-  phone:'Links lehnen, rechts Gas geben oder bremsen. Halte „Hoch“ auf der Geraden.',
+  phone:'Links lenken, rechts Gas und Bremse. „Hoch“ auf Geraden.',
   actions:[['KeyJ','Gas','W'],['KeyK','Bremse','S'],['Space','Hoch','␣']],mouseAxis:true,
   motor:'sawtooth',hintDuration:3.61,victory:'Zeit abgelaufen',setup,reset,tick,draw,overlay});

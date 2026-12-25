@@ -75,3 +75,11 @@ Die Strecke ergibt sich aus derselben Höhen- und Kurvenfunktion für Fahrer, Ge
 Die Fahrt testet das Anheben des Vorderrads, den Aufprall bei Höchsttempo, das erste Tor, Lenkung und Bremsung. Die Uhr läuft nach 3.000 Spielschritten ab. Eine zweite Fahrt überschreitet 495 Meter und prüft das Anhalten. Eine weitere Probe fährt am Tor vorbei und prüft die Meldung „Tor verfehlt“. Bei voller Fahrt trifft die Enduro die erste tiefe Pfütze. Wasser spritzt hoch und läuft in Tropfen an der Scheibe hinab. Prüfe den Vergleich bei identischer Eingabefolge. Miss die Bildrate mit laufender Uhr. Prüfe Start und Steuerung bei 320 Pixeln Breite, Hoch- und Querformat. Spiele zu zweit bis zur Wertung, trenne den Datenkanal und prüfe Wiederaufnahme und Revanche. Protokolliere, was wirklich auf Geräten und was in Browserprozessen geprüft wurde.
 
 Die Lenkung folgt der groben Richtung des Wegs. Auf losen Randstreifen geht Tempo verloren. Die Wassersimulation besteht aus bewegten Flächen, Partikeln und Tropfen vor der Kamera.
+
+## Auftrag für die Überarbeitung nach Passregen
+
+Übertrage die Erkenntnisse zur vorausschauenden Kamera, lesbaren Fahrhinweisen und ruckelfreien Bedienung auf Schlammspur. Die Fahrregeln, Strecken, Tasten, Geschwindigkeiten, Bestleistungen und das Online-Duell bleiben erhalten. Die Hilfe darf keine Eingabe übernehmen.
+
+Die Pfütze beginnt schon 2,85 Meter vor ihrer Mitte. Das Wasser früher ankündigen und beim Eintauchen den Blick auf die nächste Kurve freigeben. Die Nässe an den Rändern darf kräftiger sein als in der Blickmitte.
+
+Pflege die [Technikentscheidung](docs/ARCHITEKTUR.md) und den [neuen Bildvergleich](docs/RENNTEST.md). Halte denselben Moment vor und nach den Änderungen fest. Prüfe mit mindestens zwei getrennten Browserprofilen und teste mehrere Bildschirmgrößen sowie reduzierte Bewegung. Die Messung der Bildrate braucht eine echte Uhr.

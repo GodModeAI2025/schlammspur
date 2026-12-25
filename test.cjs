@@ -30,7 +30,7 @@ async function test(){
     assert.deepEqual(errors,[]);
     const inspect=()=>p.evaluate(()=>{
       const e=document.getElementById('playfield');
-      return {phase:document.body.dataset.state,frame:Number(e.dataset.frame||0),moment:e.dataset.moment||'',hud:document.getElementById('hud').innerText.replaceAll(/\n+/g,' '),msg:document.querySelector('#flash:not([hidden])')?.textContent||'',title:document.querySelector('h1').innerText};
+      return {phase:document.body.dataset.state,frame:Number(e.dataset.frame||0),moment:e.dataset.moment||'',guide:document.getElementById('guide').textContent,hud:document.getElementById('hud').innerText.replaceAll(/\n+/g,' '),msg:document.querySelector('#flash:not([hidden])')?.textContent||'',title:document.querySelector('h1').innerText};
     });
     const advance=async n=>{
       for(let left=n;left>0;left-=120)await p.evaluate(k=>window.stepFrames(k),Math.min(120,left));
@@ -64,11 +64,27 @@ async function test(){
     await route({p,play,advance,keys,shot,inspect,click});
     assert.equal(shots.length,12);
     assert.equal(shots.at(-1).phase,'ending');
+    assert.ok(shots[3].guide.includes('Pfütze · 35 m'),shots[3].guide);
+    assert.ok(shots[4].guide.includes('Linkskurve'),shots[4].guide);
+    assert.ok(shots[6].guide.includes('Rechtskurve'),shots[6].guide);
     assert.ok(shots.filter(s=>s.moment).length>=2);
     assert.deepEqual(errors,[]);
     if(output)fs.writeFileSync(path.join(output,id,'fahrt.json'),JSON.stringify(shots,null,2)+'\n');
     await keys();await click('#panels .primary');await advance(2);
     const fresh=await inspect();assert.equal(fresh.phase,'playing');assert.equal(fresh.frame,2);
+    // Überlappende Quellen dürfen sich erst beim letzten Loslassen ausschalten.
+    const action=p.locator('#touch .action').first();
+    if(await action.count()){
+      const code=await action.getAttribute('data-key');
+      await p.keyboard.down(code);await click('#touch .action');
+      assert.ok(await action.evaluate(b=>b.classList.contains('pressed')),'Tastatur bleibt aktiv');
+      await p.keyboard.up(code);
+      assert.ok(!await action.evaluate(b=>b.classList.contains('pressed')));
+      await p.mouse.down();await p.keyboard.down(code);await p.keyboard.up(code);
+      assert.ok(await action.evaluate(b=>b.classList.contains('pressed')),'Zeiger bleibt aktiv');
+      await p.mouse.up();
+      assert.ok(!await action.evaluate(b=>b.classList.contains('pressed')));
+    }
     if(typeof stress==='function')await stress({p,play,advance,keys,inspect,click});
     assert.deepEqual(errors,[]);
   }finally{await browser.close()}

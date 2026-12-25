@@ -28,7 +28,19 @@ Den Link privat behandeln. Er öffnet den freien Platz. Für den Verbindungsaufb
 
 Bestweite und Toneinstellung bleiben im Browser.
 
-## Bildvergleich
+## Fahrhinweise und Kameraführung
+
+Mit dem Tempo wandert der Blick nach vorn. Ein Hinweis vor einer Pfütze erscheint nur, wenn die aktuelle Seitenposition zur Pfütze passt. Drängt das Motorrad kurz vor dem Tor zu weit nach außen, weist ein Pfeil zur Mitte.
+
+Bei reduzierter Bewegung in den Systemeinstellungen bleibt der Horizont waagerecht. Die Einstellung wird beim Laden gelesen. [Fahrvergleich und Prüfung](docs/RENNTEST.md)
+
+| Vorher | Jetzt |
+| --- | --- |
+| ![Schlammspur, frühere Fahrt](bilder/fahrt-alt.jpg) | ![Schlammspur, optimierte Fahrt](bilder/fahrt-neu.jpg) |
+
+102 m auf der ersten Wasserfläche bei 110 km/h, jeweils bei Spielschritt 312.
+
+## Erster Bildvergleich
 
 Bei voller Fahrt trifft die Enduro die erste tiefe Pfütze. Wasser spritzt hoch und läuft in Tropfen an der Scheibe hinab. Beide Aufnahmen zeigen denselben Spielschritt 321 bei gleicher Eingabe und 1152 × 648 Pixeln.
 

@@ -45,7 +45,18 @@ export function stats(...labels){
     const value=document.createElement('b');value.className='num';value.id=id;
     column.append(name,value);box.append(column);
   }
-  $('#hud').append(box);return box;
+  $('#hud').prepend(box);return box;
+}
+// Winkel im Uhrzeigersinn ab der Fahrtrichtung. Nur eine Anzeige, ohne Lenkeingriff.
+export function guide(text,angle,urgent=false){
+  const sign=$('#guide');
+  sign.hidden=!text;
+  setText(sign.lastElementChild,text);
+  if(!text)return;
+  const arrow=sign.firstElementChild;
+  arrow.hidden=angle==null;
+  if(!arrow.hidden)arrow.style.transform='rotate('+angle.toFixed(2)+'rad)';
+  sign.classList.toggle('urgent',urgent);
 }
 export function mmss(seconds){
   const t=max(0,Math.ceil(seconds));
@@ -66,7 +77,7 @@ export function moment(tag,seconds=1){
 export function view(at,look,fov,dt,speed=7,roll=0){
   const k=dt>0?1-exp(-speed*dt):1;
   camera.position.lerp(at,k);camera.fov=mix(camera.fov,fov,k);
-  camera.lookAt(look);camera.rotateZ(roll);
+  camera.lookAt(look);if(!reduced)camera.rotateZ(roll);
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 const ndc=vec();
@@ -141,18 +152,28 @@ $('#audio').onclick=()=>{
   if(ctx)mixBus.gain.setTargetAtTime(muted?0:.5,ctx.currentTime,.025);
   store('muted',muted);showAudio();canvas.focus({preventScroll:true});
 };
-const touchKeys=new Map();
+const sources=new Map();
 let stickId=null,lookId=null,anchor=null;
 function resetInput(){
   keys.clear();pressed.clear();pad.x=pad.y=pointer.dx=pointer.dy=0;
   pointer.down=pointer.moved=false;
-  stickId=lookId=null;touchKeys.clear();
+  stickId=lookId=null;sources.clear();
   $('#stick span').style.transform='none';
   for(const btn of $('#touch').children)btn.classList.remove('pressed');
 }
-function press(k){
-  if(!keys.has(k))pressed.add(k);
-  keys.add(k);
+// Eine Taste und mehrere Finger können dieselbe Funktion gleichzeitig halten.
+function press(k,source=k){
+  sources.set(source,k);
+  if(keys.has(k))return;
+  pressed.add(k);keys.add(k);
+  for(const b of $('#touch').children)if(b.dataset.key===k)b.classList.add('pressed');
+}
+function release(source){
+  const k=sources.get(source);
+  if(!sources.delete(source))return;
+  for(const other of sources.values())if(other===k)return;
+  keys.delete(k);
+  for(const b of $('#touch').children)if(b.dataset.key===k)b.classList.remove('pressed');
 }
 function actions(list){
   for(const [key,name,hint] of list){
@@ -163,10 +184,9 @@ function actions(list){
     b.onpointerdown=e=>{
       if(state.phase!=='playing')return;
       e.preventDefault();e.stopPropagation();
-      b.setPointerCapture(e.pointerId);press(key);
-      touchKeys.set(e.pointerId,key);b.classList.add('pressed');
+      b.setPointerCapture(e.pointerId);press(key,e.pointerId);
     };
-    const up=e=>{if(touchKeys.delete(e.pointerId)&&![...touchKeys.values()].includes(key)){keys.delete(key);b.classList.remove('pressed')}};
+    const up=e=>release(e.pointerId);
     b.onpointerup=b.onpointercancel=b.onlostpointercapture=up;
     b.onclick=e=>{if(!e.detail&&state.phase==='playing')pressed.add(key)};
     $('#touch').append(b);
@@ -199,7 +219,7 @@ canvas.addEventListener('pointerdown',e=>{
   lookId=e.pointerId;
   coords(e);pointer.dx=pointer.dy=0;pointer.down=true;pointer.mode=e.pointerType;
   if(game.mouseAxis&&!touch){pad.x=clamp(pointer.x*1.52,-1,1);pad.y=clamp(pointer.y*1.52,-1,1)}
-  if(game.mouseKey)press(game.mouseKey);
+  if(game.mouseKey)press(game.mouseKey,e.pointerId);
   game.point?.(pointer.x,pointer.y,e.button);
 });
 canvas.addEventListener('pointermove',e=>{
@@ -216,7 +236,7 @@ function pointerUp(e){
     pad.x=pad.y=0;stickId=null;$('#stick span').style.transform='none';
   }
   if(e.pointerId===lookId){
-    if(game.mouseKey)keys.delete(game.mouseKey);
+    if(game.mouseKey)release(e.pointerId);
     pointer.down=false;lookId=null;
     if(game.mouseAxis&&!game.hover&&e.pointerType==='mouse')pad.x=pad.y=0;
     game.lift?.(pointer.x,pointer.y);
@@ -225,6 +245,7 @@ function pointerUp(e){
 for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,pointerUp);
 let game,menuActions=[],noticeTime=0;
 function panel(mode){
+  parked=false;
   state.phase=document.body.dataset.state=mode;
   const live=mode==='playing';
   $('#panels').hidden=live;$('#panels').className=mode;
@@ -299,15 +320,16 @@ window.addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(!e.repeat)press(e.code);
 });
-window.addEventListener('keyup',e=>keys.delete(e.code));
+window.addEventListener('keyup',e=>release(e.code));
 window.addEventListener('blur',resetInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault();pause();$('#curtain').hidden=false;$('#retry').hidden=false;setText('#load','Die Grafikverbindung wurde unterbrochen. Lade die Seite neu.');
 });
 
-let lastFrame=0,acc=0,frameSeconds=0,frames=0;
+let lastFrame=0,acc=0,frameSeconds=0,frames=0,parked=false;
 function resize(){
+  parked=false;
   state.width=innerWidth;state.height=innerHeight;
   const density=min(devicePixelRatio||1,2);
   overlay.width=round(state.width*density);overlay.height=round(state.height*density);
@@ -315,8 +337,12 @@ function resize(){
   camera.aspect=state.width/state.height;
   camera.updateProjectionMatrix();renderer.setPixelRatio(state.ratio);renderer.setSize(state.width,state.height,false);
   game?.resize?.();
+  if(state.phase==='intro')game.draw?.(0,0);
 }
 function loop(ms){
+  // Standbilder nur beim Wechsel und nach einer Größenänderung neu zeichnen.
+  if(parked)return requestAnimationFrame(loop);
+  parked=state.phase!=='playing'&&!game.idle;
   const elapsed=lastFrame?max(0,(ms-lastFrame)/1000):1/60;
   lastFrame=ms;
   const delta=min(.1,elapsed);
@@ -357,15 +383,15 @@ function loop(ms){
     }
   }else if(state.phase==='intro')game.idle?.(delta,ms*.001);
   ink.clearRect(0,0,state.width,state.height);
-  const old=camera.quaternion.clone();
-  if(shake>.0001){
+  const old=shake>.0001?camera.quaternion.clone():null;
+  if(old){
     const t=state.time;
     camera.rotateX(shake*.045*sin(t*100));camera.rotateZ(shake*.04*cos(t*84));shake*=exp(-delta*11);
   }
   if(game.render)game.render();else renderer.render(scene,camera);
   game.overlay?.(ink,state.width,state.height);
   if(net.active&&!net.hold&&!net.ended)game.duo.overlay?.(ink,state.width,state.height,net.there);
-  camera.quaternion.copy(old);
+  if(old)camera.quaternion.copy(old);
   requestAnimationFrame(loop);
 }
 export function run(config){

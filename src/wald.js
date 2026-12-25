@@ -61,13 +61,13 @@ function mudMaps(){
       for(let j=0;j<68;j++){
         const x=k*w+r(-39,39);
         c.lineWidth=r(.55,6);
-        c.strokeStyle=r()<.82?'#27171121':'#f6dab221';
+        c.strokeStyle=r()<.82?'#210f0e2b':'#f9d79c32';
         c.beginPath();c.moveTo(x,-11);
         for(let y=0;y<=h+20;y+=8)c.lineTo(x+14*sin(y*TAU/h+k*4)+r(-1.6,1.6),y);
         c.stroke();
       }
       for(let i=0;i<104;i++){
-        c.fillStyle='#1f171344';const x=k*w+14*sin(i*TAU/104+k*4);
+        c.fillStyle='#1f17135c';const x=k*w+14*sin(i*TAU/104+k*4);
         c.save();c.translate(x,i*h/104);c.rotate(i%2?.17:-.17);c.fillRect(-21,0,42,6);c.restore();
       }
     }
@@ -77,7 +77,7 @@ function mudMaps(){
   });
   const forest=noiseMap(256,922);
   const ground=mat(0x897d4b,{map:forest,bumpMap:forest,bumpScale:.24,roughness:.74});
-  return [mat(0xfae8c3,{map:road,bumpMap:road,bumpScale:.087,roughness:.357,metalness:.133}),ground];
+  return [mat(0xfae8c3,{map:road,bumpMap:road,bumpScale:.069,roughness:.285,metalness:.18}),ground];
 }
 function stackedWood(){
   const base=new T.Group(),bark=mat(0x513327),end=mat(0xd19a62),rings=mat(0x795335);
